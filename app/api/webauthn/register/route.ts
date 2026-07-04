@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  type AuthenticatorTransportFuture,
   generateRegistrationOptions,
   verifyRegistrationResponse,
 } from "@simplewebauthn/server";
@@ -8,19 +9,17 @@ import {
   hasCredential,
 } from "@/lib/webauthn-store";
 import { saveChallenge, deleteChallenge, getChallenge } from "@/lib/webauthn-challenge";
+import { getWebAuthnConfig } from "@/lib/webauthn-config";
 
 const rpName = "AbsenX";
-const rpID = process.env.VERCEL_URL || "localhost";
-const origin = process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : "http://localhost:3000";
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const { origin, rpID } = getWebAuthnConfig(req);
 
     if (body.action === "start") {
-      if (hasCredential()) {
+      if (hasCredential(rpID)) {
         return NextResponse.json({
           success: false,
           message: "Sidik jari sudah terdaftar",
@@ -75,7 +74,9 @@ export async function POST(req: Request) {
       saveCredential({
         id: credential.id,
         publicKey: Buffer.from(credential.publicKey).toString("base64url"),
-        algorithm: -7,
+        counter: credential.counter,
+        rpID,
+        transports: body.credential.response.transports as AuthenticatorTransportFuture[] | undefined,
       });
 
       return NextResponse.json({

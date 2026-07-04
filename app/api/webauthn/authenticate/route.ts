@@ -3,18 +3,15 @@ import {
   generateAuthenticationOptions,
   verifyAuthenticationResponse,
 } from "@simplewebauthn/server";
-import { getCredential } from "@/lib/webauthn-store";
+import { getCredential, updateCredentialCounter } from "@/lib/webauthn-store";
 import { saveChallenge, deleteChallenge, getChallenge } from "@/lib/webauthn-challenge";
-
-const rpID = process.env.VERCEL_URL || "localhost";
-const origin = process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : "http://localhost:3000";
+import { getWebAuthnConfig } from "@/lib/webauthn-config";
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const credential = getCredential();
+    const { origin, rpID } = getWebAuthnConfig(req);
+    const credential = getCredential(rpID);
 
     if (!credential) {
       return NextResponse.json({
@@ -30,7 +27,7 @@ export async function POST(req: Request) {
         allowCredentials: [
           {
             id: credential.id,
-            transports: ["internal"],
+            transports: credential.transports || ["internal"],
           },
         ],
       });
@@ -57,8 +54,8 @@ export async function POST(req: Request) {
         credential: {
           id: credential.id,
           publicKey: Buffer.from(credential.publicKey, "base64url"),
-          counter: 0,
-          transports: ["internal"],
+          counter: credential.counter,
+          transports: credential.transports || ["internal"],
         },
       });
 
@@ -70,6 +67,8 @@ export async function POST(req: Request) {
           message: "Verifikasi sidik jari gagal",
         });
       }
+
+      updateCredentialCounter(verification.authenticationInfo.newCounter, rpID);
 
       return NextResponse.json({
         success: true,

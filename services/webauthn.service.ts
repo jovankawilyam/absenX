@@ -5,6 +5,13 @@ import {
 
 export async function registerBiometric(): Promise<{ success: boolean; message: string }> {
   try {
+    if (!window.PublicKeyCredential) {
+      return {
+        success: false,
+        message: "Browser atau perangkat ini belum mendukung biometric.",
+      };
+    }
+
     const startRes = await fetch("/api/webauthn/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -39,6 +46,13 @@ export async function registerBiometric(): Promise<{ success: boolean; message: 
 
 export async function authenticateBiometric(): Promise<{ success: boolean; message: string }> {
   try {
+    if (!window.PublicKeyCredential) {
+      return {
+        success: false,
+        message: "Browser atau perangkat ini belum mendukung biometric.",
+      };
+    }
+
     const startRes = await fetch("/api/webauthn/authenticate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

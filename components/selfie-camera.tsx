@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, useCallback } from "react";
+import Image from "next/image";
+import { useRef, useState, useCallback, useEffect } from "react";
 
 interface SelfieCameraProps {
   onCapture: (base64: string) => void;
@@ -26,6 +27,12 @@ export function SelfieCamera({ onCapture, onRetry }: SelfieCameraProps) {
   const startCamera = useCallback(async () => {
     try {
       setError(null);
+      setCapturedImage(null);
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setError("Browser ini belum mendukung akses kamera");
+        return;
+      }
+
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "user", width: 640, height: 480 },
         audio: false,
@@ -46,6 +53,10 @@ export function SelfieCamera({ onCapture, onRetry }: SelfieCameraProps) {
 
     const video = videoRef.current;
     const canvas = canvasRef.current;
+    if (!video.videoWidth || !video.videoHeight) {
+      setError("Kamera belum siap. Coba ambil foto lagi.");
+      return;
+    }
 
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
@@ -71,6 +82,10 @@ export function SelfieCamera({ onCapture, onRetry }: SelfieCameraProps) {
     onRetry();
   }, [onRetry, startCamera]);
 
+  useEffect(() => {
+    return () => stopCamera();
+  }, [stopCamera]);
+
   if (error) {
     return (
       <div className="text-center py-8">
@@ -94,10 +109,13 @@ export function SelfieCamera({ onCapture, onRetry }: SelfieCameraProps) {
     return (
       <div className="text-center">
         <div className="relative w-48 h-48 mx-auto rounded-2xl overflow-hidden border-2 border-green-500/50 mb-4">
-          <img
+          <Image
             src={capturedImage}
             alt="Preview"
-            className="w-full h-full object-cover"
+            fill
+            unoptimized
+            sizes="192px"
+            className="object-cover"
           />
         </div>
         <p className="text-sm text-zinc-400 mb-4">Hasil foto Anda</p>

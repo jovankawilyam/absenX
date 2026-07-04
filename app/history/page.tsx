@@ -22,7 +22,7 @@ export default function HistoryPage() {
     try {
       const res = await getAttendanceList({ bulan: bulanValue });
       if (res.success && res.data) {
-        setRecords(res.data.reverse());
+        setRecords([...res.data].reverse());
       } else {
         setError(res.message || "Gagal memuat data");
       }
@@ -42,7 +42,7 @@ export default function HistoryPage() {
         const res = await getAttendanceList({ bulan });
         if (!cancelled) {
           if (res.success && res.data) {
-            setRecords(res.data.reverse());
+            setRecords([...res.data].reverse());
           } else {
             setError(res.message || "Gagal memuat data");
           }
